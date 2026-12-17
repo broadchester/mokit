@@ -1,12 +1,14 @@
 ﻿/*
-    MOKIT v1.95 — After Effects dockable motion toolkit
+    MOKIT v1.96 — After Effects dockable motion toolkit
 
     [Install]
       Copy this file to the ScriptUI Panels folder → restart AE → Window menu (bottom) → "Mokit.jsx" → dock it.
         Win : C:\Program Files\Adobe\Adobe After Effects <ver>\Support Files\Scripts\ScriptUI Panels\
         Mac : /Applications/Adobe After Effects <ver>/Scripts/ScriptUI Panels/
 
-    [v1.95] Loader v2 downloads the core from GitHub (github.com/broadchester/mokit) first; offline-copy message updated.
+    [v1.96] No team-specific settings inside: the team loader passes them as $.global.MOKIT_SITE. Installed on its own,
+            MOKIT has no hub (reports are saved on this computer).
+    [v1.95] Loader v2 downloads the core from the web first; offline-copy message updated.
     [v1.94] Merge Text: the layer name gets a space wherever the text got one (gap or new line).
     [v1.93] Merge works on text layers too: one text layer in reading order, styles per piece kept, first piece stays put.
     [v1.92] Merge names the new layer by joining the layer names top to bottom (A + B → AB).
@@ -52,7 +54,7 @@
     [v1.64] Reveal: third mode "Mask" — the layer stays, a content-sized rectangle mask opens from the side (wipe), rotation / flip safe;
             mode buttons Precomp · Layer · Mask (Precomp when the panel opens)
     [v1.63] Panel opens without touching OneDrive (a macOS permission prompt or a syncing OneDrive could hold it up and leave a hidden
-            dialog → "Cannot run a script while a modal dialog is waiting"); the iMac syncs 4 s later, only after an update or every 6 h
+            dialog → "Cannot run a script while a modal dialog is waiting"); the hub Mac syncs 4 s later, only after an update or every 6 h
     [v1.62] Typing: no empty first key (the first letter appears at the start; a layer that began earlier is trimmed to it)
             · spaces get no key of their own
     [v1.61] Typing: fixed "Unable to set text — value is undefined" (cursor line-end measuring); if measuring ever fails,
@@ -67,7 +69,7 @@
             (own style on the "|", AE 2025+) · cursor blinks before and after typing
     [v1.56] Typing (EXPRESSION card): text layers type in one character at a time from the timeline bar · frames per character
             (slider on the layer) · Jamo: Korean builds like a keyboard (ㅎ → 하 → 한) · optional blinking cursor
-    [v1.55] OneDrive for PCs outside the office: the iMac copies ~/MOKIT/Mokit_core.jsx to OneDrive/MOKIT when MOKIT opens,
+    [v1.55] OneDrive for PCs outside the office: the hub Mac copies ~/MOKIT/Mokit_core.jsx to OneDrive/MOKIT when MOKIT opens,
             and brings their reports (OneDrive/MOKIT/Reports) home to ~/MOKIT/Reports
     [v1.54] Wiggle with Fade OFF: same path as Fade ON (fixes "nothing added"); X / Y / Z axes apply either way; never shows ✓ when nothing was set
     [v1.53] PRECOMP with one layer: transforms + keys (scale, rotation, position, opacity…) stay on the precomp layer outside;
@@ -80,8 +82,8 @@
     [v1.49] Reveal writes what it keyed (layer, axis, values AE holds) into the report log — for tracking the Left/Right → Top case
     [v1.48] Reveal: on-screen direction is measured by AE (toComp) — 3D layers, Orientation / X / Y rotation, parents and cameras
             (e.g. inside a Pack precomp with 3D layers) no longer turn Left / Right into Top; perspective-correct slide distance in place
-    [v1.47] Bug reports: unexpected errors are reported automatically to the iMac (MOKIT/Reports, .txt with comp, selection, last actions);
-            report button (speech bubble) in the header to send a report by hand; offline reports wait on the PC and are sent next time; the iMac shows new reports on start
+    [v1.47] Bug reports: unexpected errors are reported automatically to the hub Mac (MOKIT/Reports, .txt with comp, selection, last actions);
+            report button (speech bubble) in the header to send a report by hand; offline reports wait on the PC and are sent next time; the hub Mac shows new reports on start
     [v1.46] Reveal: a new direction replaces an earlier reveal on the same layer (old Position keys in the window are cleared on X/Y/Z first) — fixes in-place Left/Right still coming from the top
     [v1.45] PRECOMP: "Bottom" — comp sized to the lowest selected layer in the timeline (clips like Largest)
     [v1.44] Reveal: directions are screen directions (rotated / flipped layers too) · precomp keeps the layer's own name
@@ -133,7 +135,7 @@
     [v1.9] Precomps made by Reveal / Pack go into a "Precomp" folder in the project panel
     [v1.8] Timing: defaults Gap 10 / Every 1; with keyframes selected the selected keys are staggered
            (per layer, as a block) instead of the layers
-    [v1.7] Team distribution: loaded by MOKIT.jsx (loader) from the shared folder on the iMac;
+    [v1.7] Team distribution: loaded by MOKIT.jsx (loader) from the shared folder on the hub Mac;
            shows a warning when running from the offline copy
     [v1.6] Scrollable panel (right scrollbar) + click a card title to fold it; status line pinned under the title
     [v1.5] Pack → Fit All (comp = box around every selected layer) + Pad margin
@@ -173,7 +175,7 @@
 
 (function MokitToolkit(thisObj) {
     var NAME = "MOKIT";
-    var VERSION = "1.95";
+    var VERSION = "1.96";
     var SECTION = "MokitToolkit";
     var DEFAULT_EASE = 33.33333;
 
@@ -4166,11 +4168,17 @@
     };
 
     // =====================================================================
-    // Bug reports — a .txt per report in <iMac share>/Reports. If the share can't be reached the
-    // report waits in this PC's MOKIT folder and is sent the next time MOKIT opens with the share online.
+    // Bug reports — a .txt per report.
+    // Team setup (hub share, OneDrive mirror, reports sent to the hub) is NOT in this file: the team's loader passes it
+    // as $.global.MOKIT_SITE = { hosts: [...], share: "MOKIT", local: "<hub folder on the hub Mac>", cloud: true,
+    //                            hubName: "…", hubNameKo: "…" }.
+    // Without it (MOKIT installed on its own) there is no hub: reports are saved on this computer.
+    // With it: reports go to <hub share>/Reports; if the hub can't be reached they wait on this PC and go next time.
     // =====================================================================
-    var REPORT_HOSTS = ["Bzup-KGBui-iMac.local", "Bzup-KGBui-iMac", "172.30.1.77"];
-    var REPORT_SHARE = "MOKIT", REPORT_LOCAL = "/Users/bzup_kgb/MOKIT", REPORT_SUB = "Reports";
+    var SITE = $.global.MOKIT_SITE || null;
+    var REPORT_HOSTS = (SITE && SITE.hosts) || [];
+    var REPORT_SHARE = (SITE && SITE.share) || "MOKIT", REPORT_LOCAL = (SITE && SITE.local) || "", REPORT_SUB = "Reports";
+    var HUB = (SITE && SITE.hubName) || "the team folder", HUB_KO = (SITE && SITE.hubNameKo) || "팀 공유 폴더";
     var LOADED_FROM = $.global.MOKIT_SOURCE || "direct";
     var trail = [];        // last actions, newest last: what the person did right before the problem
     var lastErr = null;    // last unexpected error { label, text, line, time }
@@ -4180,6 +4188,7 @@
     //   Mac: ~/Library/CloudStorage/OneDrive-<org>/MOKIT   Win: %USERPROFILE%\OneDrive - <org>\MOKIT
     function cloudFolders() {
         var roots = [], out = [], seen = {}, i, fs;
+        if (!SITE || !SITE.cloud) return out;
         try {
             if (isWin()) {
                 var envs = [$.getenv("OneDriveCommercial"), $.getenv("OneDrive")];
@@ -4199,7 +4208,7 @@
         }
         return out;
     }
-    // the iMac: keep the OneDrive copy up to date with ~/MOKIT, and bring reports from outside PCs home
+    // the hub Mac: keep the OneDrive copy up to date with the hub folder, and bring reports from outside PCs home
     function syncCloud(force) {
         var res = { pushed: 0, pulled: 0, skipped: true };
         if (!isAdminMac()) return res;
@@ -4238,13 +4247,14 @@
 
     function shareRoot() {
         var list = [], i;
+        if (!SITE) return null;
         try { // the folder this core was loaded from, when it's the real share (not the offline copy)
             var me = new File($.fileName), dir = me.parent;
             if (dir && new File(dir.fsName + "/Mokit_core.jsx").exists && dir.fsName.indexOf(Folder.userData.fsName) !== 0) list.push(dir.fsName);
         } catch (e) {}
         if (isWin()) {
             var clw = cloudFolders();
-            for (i = 0; i < clw.length; i++) list.push(clw[i].fsName);         // OneDrive first: an unreachable \\iMac can stall
+            for (i = 0; i < clw.length; i++) list.push(clw[i].fsName);         // OneDrive first: an unreachable hub can stall
             for (i = 0; i < REPORT_HOSTS.length; i++) list.push("//" + REPORT_HOSTS[i] + "/" + REPORT_SHARE);
         } else {
             list.push(REPORT_LOCAL, "/Volumes/" + REPORT_SHARE);
@@ -4260,8 +4270,14 @@
         }
         return null;
     }
-    function isAdminMac() { try { return !isWin() && new Folder(REPORT_LOCAL).exists; } catch (e) { return false; } }
+    function isAdminMac() { try { return !!REPORT_LOCAL && !isWin() && new Folder(REPORT_LOCAL).exists; } catch (e) { return false; } }
+    function localReports() {                    // no hub: reports stay on this computer
+        var f = new Folder(Folder.userData.fsName + "/MOKIT/Reports");
+        try { if (!f.exists) { var up = f.parent; if (!up.exists) up.create(); f.create(); } } catch (e) {}
+        return f.exists ? f : null;
+    }
     function reportsFolder() {
+        if (!SITE) return localReports();
         var r = shareRoot(); if (!r) return null;
         var f = new Folder(r.fsName + "/" + REPORT_SUB);
         try { if (!f.exists) f.create(); } catch (e) {}
@@ -4365,12 +4381,13 @@
                 return f.exists;
             } catch (e) { return false; }
         }
-        if (put(reportsFolder())) { flushReports(); return "shared"; }
+        if (put(reportsFolder())) { if (!SITE) return "local"; flushReports(); return "shared"; }
         if (put(pendingFolder())) return "pending";
         return "";
     }
-    // send reports that were saved while the iMac was off
+    // send reports that were saved while the hub was off
     function flushReports() {
+        if (!SITE) return 0;
         try {
             var pf = new Folder(Folder.userData.fsName + "/MOKIT/Reports_pending");
             if (!pf.exists) return 0;
@@ -4386,8 +4403,12 @@
         } catch (e) { return 0; }
     }
     function sentNote(where) {
-        return where === "shared" ? "A report was sent to the iMac (MOKIT/Reports).\n리포트가 아이맥(MOKIT/Reports)으로 전송됐어요."
-             : (where === "pending" ? "The iMac isn't reachable — the report is saved and will be sent next time.\n아이맥에 연결이 안 돼서 리포트를 보관했다가 다음 실행 때 보내요."
+        if (where === "local") {
+            var lf = localReports();
+            return "The report is saved on this computer" + (lf ? ":\n" + lf.fsName : ".") + "\nPlease send it to support.\n리포트가 이 컴퓨터에 저장됐어요. 이 파일을 지원 담당자에게 보내 주세요.";
+        }
+        return where === "shared" ? "A report was sent to " + HUB + " (Reports).\n리포트가 " + HUB_KO + "(Reports)으로 전송됐어요."
+             : (where === "pending" ? HUB + " isn't reachable — the report is saved and will be sent next time.\n" + HUB_KO + "에 연결이 안 돼서 리포트를 보관했다가 다음 실행 때 보내요."
              : "Couldn't save a report. Check Preferences > Scripting & Expressions > \"Allow Scripts to Write Files and Access Network\".\n리포트 저장 실패: 환경설정 > 스크립팅 및 표현식 > '스크립트의 파일 쓰기 및 네트워크 액세스 허용'을 켜 주세요.");
     }
     function trailPush(label, how) {
@@ -4403,7 +4424,7 @@
         return writeReport("error-" + label, "Automatic report — unexpected error\nAction    " + label + "\nError     " + errTxt + (st ? "\nStack\n" + st : ""));
     }
     API.flushReports = flushReports;
-    // the iMac, a few seconds after the panel is up: mirror to OneDrive / bring reports home (never blocks the panel opening)
+    // the hub Mac, a few seconds after the panel is up: mirror to OneDrive / bring reports home (never blocks the panel opening)
     API._syncCloudLater = function () {
         try {
             var sc = syncCloud(false);
@@ -4859,8 +4880,8 @@
             onClick: function () { openSettings(); }
         });
         makeBtn(hd, {
-            w: 22, h: 20, icon: IC.bug, hint: "Report a problem to the iMac (MOKIT/Reports)",
-            tip: "Report a problem — describe what happened; MOKIT adds the comp, selected layers and your last actions\n문제 신고: 무슨 일이 있었는지 적으면 컴프·선택 레이어·최근 작업 기록이 함께 아이맥으로 전송돼요",
+            w: 22, h: 20, icon: IC.bug, hint: SITE ? "Report a problem to " + HUB + " (Reports)" : "Report a problem (saved on this computer)",
+            tip: "Report a problem — describe what happened; MOKIT adds the comp, selected layers and your last actions\n문제 신고: 무슨 일이 있었는지 적으면 컴프·선택 레이어·최근 작업 기록이 함께 " + (SITE ? HUB_KO + "(으)로 전송돼요" : "이 컴퓨터에 저장돼요"),
             onClick: function () { openReport(); }
         });
         makeBtn(hd, { w: 22, h: 20, label: "?", hint: "Quick guide", tip: "Quick guide / 사용법", onClick: function () { showHelp(); } });
@@ -4896,12 +4917,12 @@
         status.characters = 36;
         setFg(status, C.dim);
         try { app.scheduleTask("try { $.global.Mokit._cleanLater(); } catch (e) {}", 2500, false); } catch (eCl) {}
-        if ($.global.MOKIT_SOURCE === "cache") last = { m: "(!) Offline copy v" + VERSION + " — couldn't reach the internet (GitHub) or the iMac share. Check the internet and reopen MOKIT · 오프라인 사본: 인터넷 연결 후 MOKIT을 다시 여세요", k: "warn" };
+        if ($.global.MOKIT_SOURCE === "cache") last = { m: "(!) Offline copy v" + VERSION + " — couldn't reach the update source. Check the internet / network and reopen MOKIT · 오프라인 사본: 연결 확인 후 MOKIT을 다시 여세요", k: "warn" };
         else {
             var flushed = flushReports();
-            if (flushed) last = { m: "✓ " + flushed + " saved report" + (flushed === 1 ? "" : "s") + " sent to the iMac", k: "ok" };
+            if (flushed) last = { m: "✓ " + flushed + " saved report" + (flushed === 1 ? "" : "s") + " sent to " + HUB, k: "ok" };
         }
-        if (isAdminMac()) { // the iMac: how many reports arrived since you last opened MOKIT
+        if (isAdminMac()) { // the hub Mac: how many reports arrived since you last opened MOKIT
             try {
                 try { app.scheduleTask("try { $.global.Mokit._syncCloudLater(); } catch (e) {}", 4000, false); } catch (eS) {}
 
@@ -5474,11 +5495,15 @@
                 cbErr = d.add("checkbox", undefined, "Include last error: " + lastErr.label + " — " + lastErr.text.substr(0, 60));
                 cbErr.value = true;
             }
-            var where = d.add("statictext", undefined, reportsFolder() ? "→ iMac  MOKIT/Reports" : "→ iMac offline: saved here, sent next time  (아이맥 연결 안 됨: 보관 후 다음에 전송)");
+            var whereTxt;
+            if (!SITE) whereTxt = "→ saved on this computer  (이 컴퓨터에 저장)";
+            else if (reportsFolder()) whereTxt = "→ " + HUB + "  /Reports";
+            else whereTxt = "→ " + HUB + " offline: saved here, sent next time  (연결 안 됨: 보관 후 다음에 전송)";
+            var where = d.add("statictext", undefined, whereTxt);
             where.enabled = false;
             var r = d.add("group"); r.orientation = "row"; r.alignment = ["fill", "top"];
             var bOpen = null;
-            if (isAdminMac()) { // the iMac: one click to see what came in
+            if (isAdminMac() || !SITE) { // the hub Mac (or a computer without a hub): one click to the reports
                 bOpen = r.add("button", undefined, "Open Reports folder");
                 bOpen.onClick = function () { var f = reportsFolder(); if (f) f.execute(); };
             }
@@ -5490,7 +5515,12 @@
             var body = "Description\n" + (et.text || "(no description)");
             if (cbErr && cbErr.value) body += "\n\nLast error\n   " + lastErr.label + " — " + lastErr.text + "  (" + lastErr.time.toString() + ")";
             var res = writeReport("user", body);
-            API.report(res === "shared" ? "✓ Report sent — thank you · 리포트 전송 완료" : (res === "pending" ? "Report saved · sent when the iMac is back" : "✕ Couldn't save the report (see Preferences > Scripting)"), res ? (res === "shared" ? "ok" : "warn") : "err");
+            var rMsg, rKind;
+            if (res === "shared") { rMsg = "✓ Report sent — thank you · 리포트 전송 완료"; rKind = "ok"; }
+            else if (res === "local") { rMsg = "✓ Report saved on this computer — report button › Open Reports folder · 리포트 저장됨"; rKind = "ok"; }
+            else if (res === "pending") { rMsg = "Report saved · sent when " + HUB + " is back"; rKind = "warn"; }
+            else { rMsg = "✕ Couldn't save the report (see Preferences > Scripting)"; rKind = "err"; }
+            API.report(rMsg, rKind);
             if (!res) alert(sentNote(""), NAME);
         }
 

@@ -1,5 +1,5 @@
 ﻿/*
-    MOKIT Loader v2 — 직원 PC의 ScriptUI Panels 폴더에 이 파일 하나만 넣으세요.
+    MOKIT Loader v2.1 (회사용) — 직원 PC의 ScriptUI Panels 폴더에 이 파일 하나만 넣으세요.
     실행할 때마다 인터넷(GitHub: github.com/broadchester/mokit)에서 최신 Mokit_core.jsx 를 받아 옵니다.
     인터넷이 안 되면 아이맥 공유 폴더 → OneDrive의 MOKIT 폴더 순서로 찾습니다.
     Mac: 공유 폴더가 끊겨 있으면(재부팅 후) 키체인에 저장된 비밀번호로 자동 연결을 시도합니다.
@@ -20,7 +20,11 @@
     ];
     var SHARE = "MOKIT";            // 아이맥에서 공유한 폴더 이름
     var LOCAL = "/Users/bzup_kgb/MOKIT"; // 아이맥 본인: 공유 폴더의 실제 위치 (SMB 없이 바로 읽음)
-    var WEB = "https://raw.githubusercontent.com/broadchester/mokit/main/Mokit_core.jsx"; // 인터넷 (가장 먼저)
+    var REPO = "broadchester/mokit", BRANCH = "main";
+    // 저장소가 비공개일 때만: GitHub에서 만든 읽기 전용 토큰 (github_pat_…). 공개 저장소면 비워 둠.
+    var TOKEN = "";
+    var WEB = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/Mokit_core.jsx";            // 공개 저장소
+    var API_URL = "https://api.github.com/repos/" + REPO + "/contents/Mokit_core.jsx?ref=" + BRANCH;    // 비공개 저장소 (토큰)
     // ===================================================================
     var FILE = "Mokit_core.jsx";
     var HOST = HOSTS[0];            // 안내 문구용
@@ -137,8 +141,9 @@
             if (!dir.exists) dir.create();
             tmp = new File(dir.fsName + "/Mokit_core.download");
             try { if (tmp.exists) tmp.remove(); } catch (e0) {}
-            var url = WEB + "?t=" + new Date().getTime();          // 캐시 대신 최신 파일
-            var cmd = (win ? "curl.exe" : "/usr/bin/curl") + " -fsSL --connect-timeout 3 --max-time 15 -o \"" + tmp.fsName + "\" \"" + url + "\"";
+            var cmd = (win ? "curl.exe" : "/usr/bin/curl") + " -fsSL --connect-timeout 3 --max-time 15 -o \"" + tmp.fsName + "\" ";
+            if (TOKEN) cmd += "-H \"Authorization: Bearer " + TOKEN + "\" -H \"Accept: application/vnd.github.raw\" \"" + API_URL + "\"";
+            else cmd += "\"" + WEB + "?t=" + new Date().getTime() + "\"";                          // ?t= : 캐시 대신 최신 파일
             system.callSystem(cmd);
             if (!tmp.exists) return null;
             var t = readText(tmp);                                 // 내용이 온전한지(끝까지 받았는지) 확인
@@ -175,6 +180,8 @@
         if (p && p.children) clearPanel(p);
         $.global.MOKIT_PANEL = (p instanceof Panel) ? p : null;
         $.global.MOKIT_SOURCE = fromCache ? "cache" : source;
+        // 회사 전용 설정은 본체가 아니라 이 로더에만 있음: 리포트를 받을 아이맥, OneDrive 미러
+        $.global.MOKIT_SITE = { hosts: HOSTS, share: SHARE, local: LOCAL, cloud: true, hubName: "the iMac", hubNameKo: "아이맥" };
         try {
             runText(text);
         } catch (e) {
